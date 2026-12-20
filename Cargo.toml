@@ -1,0 +1,23 @@
+[package]
+name = "eclipse"
+version = "261220.0.0"
+edition = "2021"
+description = "小米温控定制: 官方配置 -> 4 种模式模板"
+license = "GPL-3.0-or-later"
+repository = ""
+readme = false
+
+[[bin]]
+name = "eclipse"
+path = "src/main.rs"
+
+[dependencies]
+aes = "0.8"
+cbc = { version = "0.1", features = ["alloc"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

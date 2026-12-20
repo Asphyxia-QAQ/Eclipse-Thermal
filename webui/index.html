@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="stylesheet" href="/internal/insets.css" />
+  <title>定制温控</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+
+<body>
+  <main class="page">
+    <header class="header" id="header">
+      <div class="header-inner">
+        <h1>定制温控</h1>
+        <span id="device" class="badge">…</span>
+      </div>
+    </header>
+
+    <!-- 切换模式 -->
+    <section id="view-mode" class="view active">
+      <div class="panel cur-panel">
+        <div class="cur-line">
+          <span class="dot" id="curDot"></span>
+          <span class="cur-name" id="curName">读取中…</span>
+          <span class="cur-id" id="curId"></span>
+          <button class="btn ghost" onclick="loadMode()">刷新</button>
+        </div>
+        <div class="cur-desc" id="curDesc"></div>
+      </div>
+
+      <div class="group">
+        <div class="group-label">自定义模式</div>
+        <div class="list" id="modeList"></div>
+      </div>
+
+      <div class="group">
+        <div class="group-label">官方</div>
+        <div class="list" id="officialList"></div>
+      </div>
+
+      <div class="group">
+        <div class="group-label">保护</div>
+        <div class="list">
+          <div class="item lock-row" id="lockItem" onclick="lockToggle()">
+            <div class="item-main">
+              <div class="item-name">温控上锁</div>
+              <div class="item-desc" id="lockDesc">读取中…</div>
+            </div>
+            <span class="switch"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="apply-wrap">
+        <button id="applyMode" class="btn dark wide" onclick="applyMode()" disabled>应用模式</button>
+        <p class="hint">切换模式并重启温控服务，立即生效无需重启</p>
+      </div>
+    </section>
+
+    <!-- 性能限制 -->
+    <section id="view-perf" class="view">
+      <div class="panel file-panel" id="freqFilePanel">
+        <div class="row">
+          <label class="lbl">场景</label>
+          <select id="freqSceneSel" class="sel" onchange="freqSceneChanged()">
+            <option value="all">所有</option>
+            <option value="daily" selected>日用</option>
+            <option value="game">游戏</option>
+            <option value="bench">跑分</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="lbl">文件</label>
+          <select id="freqFileSel" class="sel"></select>
+        </div>
+        <div class="row">
+          <label class="lbl">覆写</label>
+          <select id="freqScopeSel" class="sel">
+            <option value="sys" selected>系统</option>
+            <option value="mod">模块</option>
+            <option value="both">系统+模块</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 频率限制 -->
+      <div class="panel freq-panel" id="freqPanel">
+        <div class="panel-head" onclick="freqToggle()" style="cursor:pointer">
+          <span class="ph-label">频率限制</span>
+          <span id="freqArrow" class="sec-arrow"></span>
+        </div>
+        <div id="freqBody" class="freq-body">
+          <div class="tier-head">
+            <span><b>trig</b><i>触发温度</i></span>
+            <span><b>clr</b><i>结束温度</i></span>
+            <span><b>target</b><i>限制频率</i></span>
+            <span></span>
+          </div>
+
+          <div id="freqBlocks"></div>
+
+          <p id="freqInfo" class="note"></p>
+        </div>
+      </div>
+      <!-- 锁核 -->
+      <div class="panel ccc-panel" id="cccPanel">
+        <div class="panel-head" onclick="cccToggle()" style="cursor:pointer">
+          <span class="ph-label">锁核</span>
+          <span id="cccArrow" class="sec-arrow"></span>
+        </div>
+        <div id="cccBody" class="ccc-body">
+          <div class="ccc-nums">
+            <div class="ccc-num">
+              <span class="ccc-num-lbl">trig</span>
+              <input id="cccTrig" class="freq-in" inputmode="numeric" value="15000">
+            </div>
+            <div class="ccc-num">
+              <span class="ccc-num-lbl">clr</span>
+              <input id="cccClr" class="freq-in" inputmode="numeric" value="10000">
+            </div>
+          </div>
+          <div id="cccBlocks"></div>
+        </div>
+      </div>
+
+      <div id="freqSaveWrap" class="apply-wrap">
+        <button class="btn dark wide" onclick="freqApply(this)">保存</button>
+      </div>
+
+      <div id="freqEmpty" class="empty-state" style="display:none">
+        <div class="empty-title">当前模式不支持频率限制</div>
+        <div class="empty-sub">仅「夏日限定」和「深度定制」可用</div>
+      </div>
+    </section>
+
+    <!-- 编辑温控 -->
+    <section id="view-edit" class="view">
+      <div class="panel picker-panel">
+        <div class="row">
+          <label class="lbl">来源</label>
+          <select id="editSrcSel" class="sel" onchange="editSrcChanged()">
+            <option value="config">系统生效 (/data/vendor/thermal/config)</option>
+            <option value="module">模块备份 (/data/adb/modules/Eclipse)</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="lbl">场景</label>
+          <select id="editSceneSel" class="sel" onchange="editSceneChanged()">
+            <option value="all" selected>所有</option>
+            <option value="daily">日用</option>
+            <option value="game">游戏</option>
+            <option value="bench">跑分</option>
+          </select>
+        </div>
+        <div class="row">
+          <label class="lbl">文件</label>
+          <select id="fileSel" class="sel" onchange="loadContent()"></select>
+        </div>
+        <div class="row">
+          <label class="lbl">覆写</label>
+          <select id="editScopeSel" class="sel">
+            <option value="sys" selected>系统</option>
+            <option value="mod">模块</option>
+            <option value="both">系统+模块</option>
+          </select>
+        </div>
+        <p id="fileNote" class="note"></p>
+      </div>
+
+      <div class="panel editor-panel">
+        <div class="panel-head">
+          <span class="ph-label">区域 <span id="sectionCount" class="count">—</span></span>
+          <div class="head-btns">
+            <button class="btn ghost" onclick="eclExpandAll(true)">展开</button>
+            <button class="btn ghost" onclick="eclExpandAll(false)">收起</button>
+            <button class="btn ghost" onclick="loadContent()">重载</button>
+          </div>
+        </div>
+
+        <div id="sections" class="sections"></div>
+        <button id="addSecBtn" class="sec-add" type="button" style="display:none" onclick="eclOpenAdd()">＋ 添加区域</button>
+        <p class="editor-tip">长按区域标题可删除该区域</p>
+
+      </div>
+
+      <button class="btn dark wide" onclick="saveTo(this)">保存</button>
+    </section>
+
+    
+    <!-- 高级 -->
+    <section id="view-adv" class="view">
+      <div class="group">
+        <div class="group-label">来源</div>
+        <div class="list">
+          <div class="item adv-src" data-src="sys" onclick="advPickSrc('sys')">
+            <span class="radio"></span>
+            <div class="item-main">
+              <div class="item-name">系统生效配置</div>
+              <div class="item-desc">/data/vendor/thermal/config</div>
+            </div>
+          </div>
+          <div class="item adv-src" data-src="mod" onclick="advPickSrc('mod')">
+            <span class="radio"></span>
+            <div class="item-main">
+              <div class="item-name">模块模板</div>
+              <div class="item-desc">当前模式的配置模板</div>
+            </div>
+          </div>
+          <div class="item adv-src" data-src="ext" onclick="advPickSrc('ext')">
+            <span class="radio"></span>
+            <div class="item-main">
+              <div class="item-name">外部目录</div>
+              <div class="item-desc">手动指定任意路径</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="group" id="advExtGroup" style="display:none">
+        <div class="group-label">目录路径</div>
+        <div class="list">
+          <div class="item">
+            <input id="advExtDir" class="adv-input" type="text" placeholder="/sdcard/xxx" inputmode="url">
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-label">操作</div>
+        <div class="list">
+          <div class="item adv-op" data-op="dec" onclick="advPickOp('dec')">
+            <span class="radio"></span>
+            <div class="item-main">
+              <div class="item-name">解密</div>
+              <div class="item-desc">加密配置 → 可读的明文 conf</div>
+            </div>
+          </div>
+          <div class="item adv-op" data-op="enc" onclick="advPickOp('enc')">
+            <span class="radio"></span>
+            <div class="item-main">
+              <div class="item-name">加密</div>
+              <div class="item-desc">明文 conf → 加密配置</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-label">输出目录</div>
+        <div class="list">
+          <div class="item">
+            <input id="advOutDir" class="adv-input" type="text" value="/sdcard/Eclipse" inputmode="url">
+          </div>
+        </div>
+      </div>
+
+      <div class="group" id="advRemodeGroup" style="display:none">
+        <div class="group-label">修改</div>
+        <div class="list">
+          <div class="item adv-mode-row">
+            <label class="lbl">模式</label>
+            <select id="advRemodeMode" class="sel">
+              <option value="official">默认温控</option>
+              <option value="cool">夏日限定</option>
+              <option value="pro">深度定制</option>
+              <option value="extreme">极致性能</option>
+              <option value="danger">丧心病狂</option>
+              <option value="all">全部模式</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="apply-wrap">
+        <button id="advRun" class="btn dark wide" onclick="advRun(this)">开始</button>
+        <p class="hint">输出目录不存在时会自动创建，同名文件会被覆盖</p>
+      </div>
+
+      <div class="group" id="advLogGroup" style="display:none">
+        <div class="list">
+          <div id="advSummary" class="adv-summary"></div>
+          <div id="advLog" class="adv-log"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 添加区域 -->
+    <div id="addModal" class="modal">
+      <div class="modal-box add-box">
+        <div class="add-title">添加区域</div>
+        <div class="form">
+          <label class="form-row">
+            <span class="form-lbl">区域名</span>
+            <input id="addSecName" class="form-in" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="form-row">
+            <span class="form-lbl">algo_type</span>
+            <input id="addAlgo" class="form-in" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="form-row">
+            <span class="form-lbl">sensor</span>
+            <input id="addSensor" class="form-in" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="form-row">
+            <span class="form-lbl">device</span>
+            <input id="addDevice" class="form-in" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="form-row">
+            <span class="form-lbl">polling</span>
+            <input id="addPolling" class="form-in" inputmode="numeric" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="form-row">
+            <span class="form-lbl">trig</span>
+            <input id="addTrig" class="form-in" inputmode="numeric" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="form-row">
+            <span class="form-lbl">clr</span>
+            <input id="addClr" class="form-in" inputmode="numeric" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="form-row">
+            <span class="form-lbl">target</span>
+            <input id="addTarget" class="form-in" inputmode="numeric" autocomplete="off" spellcheck="false">
+          </label>
+        </div>
+        <p id="addErr" class="add-err"></p>
+        <div class="modal-btns">
+          <button class="btn light" onclick="eclCloseAdd()">取消</button>
+          <button class="btn dark" onclick="eclAddRegion()">添加</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal" class="modal">
+      <div class="modal-box">
+        <div id="modalMsg" class="modal-msg"></div>
+        <div class="modal-btns">
+          <button id="modalCancel" class="btn light" onclick="modalClose(false)">取消</button>
+          <button id="modalOk" class="btn dark" onclick="modalClose(true)">确定</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="saveHint" class="save-hint">已修改，记得保存</div>
+    <div id="toast" class="toast"></div>
+  </main>
+
+  <nav class="dock">
+    <span class="dock-pill" id="dockPill"></span>
+    <button class="dock-item active" data-tab="mode" onclick="switchTab('mode')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2 20 7.5l-8 4.3-8-4.3 8-4.3Z"/><path d="m4 12 8 4.3 8-4.3"/><path d="m4 16.5 8 4.3 8-4.3"/></svg>
+      <span>模式</span>
+    </button>
+    <button class="dock-item" data-tab="perf" onclick="switchTab('perf')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.2a.6.6 0 0 0 .5.9H11l-1 8 8.5-11.2a.6.6 0 0 0-.5-.9H13l1-8Z"/></svg>
+      <span>性能</span>
+    </button>
+    <button class="dock-item" data-tab="edit" onclick="switchTab('edit')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L15.5 4.5Z"/><path d="m14.1 7.1 3.3 3.3"/></svg>
+      <span>编辑</span>
+    </button>
+    <button class="dock-item" data-tab="adv" onclick="switchTab('adv')">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7"/></svg>
+      <span>高级</span>
+    </button>
+  </nav>
+
+  <script>
+    const MOD_ROOT = '/data/adb/modules/Eclipse';
+    const CONFIG   = '/data/vendor/thermal/config';
+    const TMP      = '/data/local/tmp/.ecl_webui';
+    const EC       = MOD_ROOT + '/eclipse';
+  </script>
+  <script src="./editor.js"></script>
+  <script src="./freq.js"></script>
+  <script src="./app.js"></script>
+</body>
+
+</html>
