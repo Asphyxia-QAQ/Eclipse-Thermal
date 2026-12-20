@@ -4,7 +4,7 @@ version = "261220.0.0"
 edition = "2021"
 description = "小米温控定制: 官方配置 -> 4 种模式模板"
 license = "GPL-3.0-or-later"
-repository = ""
+repository = "https://github.com/Asphyxia-QAQ/Eclipse-Thermal"
 readme = false
 
 [[bin]]
